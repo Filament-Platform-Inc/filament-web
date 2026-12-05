@@ -1,17 +1,636 @@
 @import "tailwindcss";
 
-@theme inline {
-  --font-sans: var(--font-geist);
-  --font-display: var(--font-fraunces);
+/* Theme is chosen by [data-theme] on <html>, set before paint (see layout.tsx). */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
-  --color-navy: #0f2244;
-  --color-navy-light: #1a3560;
-  --color-teal: #0d7d7d;
-  --color-amber: #e07b2a;
-  --color-amber-hover: #c96a1a;
-  --color-slate-50: #f8fafc;
+/* ---------------------------------------------------------------------------
+   Tokens: design-spec.md §3.1 (colour), §4.3 (type), §4.4 column B (shape)
+   --------------------------------------------------------------------------- */
+:root,
+[data-theme="dark"] {
+  --bg: #0a1730;
+  --surface: #0f1f3d;
+  --surface-2: #13264a;
+  --border: #24385e;
+  --text: #f5f1e6;
+  --muted: #a9b6cc;
+  --accent: #e9c96d;
+  --accent-hover: #f2d78c;
+  --on-accent: #0f1f3d;
+  --accent-text: #e9c96d;
+  --gold: #e9c96d;
+  --glow: rgba(233, 201, 109, 0.35);
+  --success: #7fd1a8;
+  --error: #ff9a8b;
+  color-scheme: dark;
 }
 
-h1, h2, h3 {
-  font-family: var(--font-fraunces), Georgia, serif;
+[data-theme="light"] {
+  --bg: #fbf8f1;
+  --surface: #ffffff;
+  --surface-2: #f3eee2;
+  --border: #e2daca;
+  --text: #0f1f3d;
+  --muted: #4a5878;
+  --accent: #0f1f3d;
+  --accent-hover: #1c3363;
+  --on-accent: #e9c96d;
+  --accent-text: #7a5c0e;
+  --gold: #e9c96d;
+  --glow: rgba(233, 201, 109, 0.55);
+  --success: #1e7a4f;
+  --error: #b3261e;
+  color-scheme: light;
+}
+
+:root {
+  --font-heading: var(--font-fraunces), Georgia, serif;
+  --font-body: var(--font-jakarta), system-ui, sans-serif;
+
+  --fs-display: clamp(2.5rem, 6vw + 1rem, 5rem);
+  --fs-h1: clamp(2rem, 4vw + 1rem, 3.5rem);
+  --fs-h2: clamp(1.5rem, 2vw + 1rem, 2.25rem);
+  --fs-h3: 1.25rem;
+  --fs-body: 1.0625rem;
+  --fs-small: 0.875rem;
+  --fs-eyebrow: 0.8125rem;
+
+  /* Shape B: sharp and minimal */
+  --radius-card: 0px;
+  --radius-panel: 2px;
+  --radius-button: 0px;
+  --radius-chip: 0px;
+  --shadow-button: none;
+
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --nav-h: 64px;
+}
+
+@media (min-width: 960px) {
+  :root {
+    --nav-h: 72px;
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--border);
+  --color-fg: var(--text);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-text: var(--accent-text);
+  --color-gold: var(--gold);
+  --color-success: var(--success);
+  --color-error: var(--error);
+  --font-sans: var(--font-body);
+  --font-display: var(--font-heading);
+  --breakpoint-sm: 640px;
+  --breakpoint-md: 960px;
+  --breakpoint-lg: 1280px;
+}
+
+/* ---------------------------------------------------------------------------
+   Base
+   --------------------------------------------------------------------------- */
+@layer base {
+html {
+  background: var(--bg);
+  scroll-padding-block-start: calc(var(--nav-h) + 16px);
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  transition:
+    background-color 300ms ease,
+    color 300ms ease;
+}
+
+h1,
+h2,
+h3,
+.font-display {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-variation-settings: "SOFT" 100;
+  letter-spacing: -0.01em;
+}
+
+h1 {
+  font-size: var(--fs-h1);
+  line-height: 1.1;
+}
+h2 {
+  font-size: var(--fs-h2);
+  line-height: 1.15;
+}
+h3 {
+  font-size: var(--fs-h3);
+  line-height: 1.25;
+}
+
+p {
+  max-width: 62ch;
+}
+
+::selection {
+  background: var(--gold);
+  color: #0f1f3d;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 2px;
+}
+
+} /* end @layer base */
+
+/* Component classes live in a layer so Tailwind utilities (e.g. `hidden`) can override them. */
+@layer components {
+/* ---------------------------------------------------------------------------
+   Layout helpers
+   --------------------------------------------------------------------------- */
+.container-site {
+  width: 100%;
+  max-width: 1180px;
+  margin-inline: auto;
+  padding-inline: 20px;
+}
+@media (min-width: 960px) {
+  .container-site {
+    padding-inline: 40px;
+  }
+}
+
+.section {
+  padding-block: 64px;
+}
+@media (min-width: 960px) {
+  .section {
+    padding-block: 96px;
+  }
+}
+
+.eyebrow {
+  display: inline-block;
+  font-size: var(--fs-eyebrow);
+  line-height: 1.4;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--accent-text);
+}
+
+.text-muted {
+  color: var(--muted);
+}
+.text-accent {
+  color: var(--accent-text);
+}
+
+.skip-link {
+  position: absolute;
+  inset-inline-start: 16px;
+  inset-block-start: -100px;
+  z-index: 100;
+  padding: 12px 16px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1.5px solid var(--accent-text);
+}
+.skip-link:focus {
+  inset-block-start: 12px;
+}
+
+/* ---------------------------------------------------------------------------
+   Buttons (spec §7, shape B: outlined, fills on hover)
+   --------------------------------------------------------------------------- */
+.btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding-inline: 24px;
+  border-radius: var(--radius-button);
+  font-weight: 700;
+  font-size: 1rem;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  overflow: hidden;
+  cursor: pointer;
+  transition:
+    background-color 200ms ease,
+    color 200ms ease,
+    border-color 200ms ease,
+    transform 200ms var(--ease-out);
+}
+.btn:active {
+  transform: scale(0.97);
+}
+.btn-primary {
+  border: 1.5px solid var(--accent-text);
+  color: var(--accent-text);
+  background: transparent;
+  box-shadow: var(--shadow-button);
+}
+.btn-primary:hover {
+  background: var(--accent-text);
+  color: var(--bg);
+}
+.btn-secondary {
+  border: 1.5px solid var(--border);
+  color: var(--text);
+  background: transparent;
+}
+.btn-secondary:hover {
+  border-color: var(--accent-text);
+}
+.btn-sm {
+  min-height: 44px;
+  padding-inline: 16px;
+  font-size: 0.9375rem;
+}
+
+/* Wave ripple that runs across a button on click (added by components/ButtonLink) */
+.btn-ripple {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: -40%;
+  width: 40%;
+  pointer-events: none;
+  background: no-repeat center / 100% 60%
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 12'%3E%3Cpath d='M0 6 C5 0 10 0 15 6 S25 12 30 6 S38 2 40 4' fill='none' stroke='%23E9C96D' stroke-width='1.5'/%3E%3C/svg%3E");
+  opacity: 0.9;
+  animation: ripple 500ms var(--ease-out) forwards;
+}
+@keyframes ripple {
+  to {
+    transform: translateX(350%);
+    opacity: 0;
+  }
+}
+[dir="rtl"] .btn-ripple {
+  animation-name: ripple-rtl;
+  inset-inline-start: auto;
+  inset-inline-end: -40%;
+}
+@keyframes ripple-rtl {
+  to {
+    transform: translateX(-350%);
+    opacity: 0;
+  }
+}
+
+/* Text link with nudging arrow */
+.text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  color: var(--accent-text);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1.5px;
+}
+.text-link .arrow {
+  display: inline-block;
+  transition: transform 200ms var(--ease-out);
+}
+.text-link:hover .arrow {
+  transform: translateX(4px);
+}
+[dir="rtl"] .text-link .arrow,
+[dir="rtl"] .icon-directional {
+  transform: scaleX(-1);
+}
+[dir="rtl"] .text-link:hover .arrow {
+  transform: scaleX(-1) translateX(4px);
+}
+
+/* ---------------------------------------------------------------------------
+   Cards, chips, panels (shape B)
+   --------------------------------------------------------------------------- */
+.card {
+  position: relative;
+  padding: 24px;
+  border-radius: var(--radius-card);
+  border-block-start: 1px solid var(--border);
+  background: transparent;
+}
+.card::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 2px;
+  background: var(--gold);
+  opacity: 0.55;
+  transition: opacity 300ms ease;
+}
+.card:hover::before,
+.card:focus-within::before {
+  opacity: 1;
+}
+.card .card-icon {
+  transition: transform 300ms var(--ease-out);
+}
+.card:hover .card-icon {
+  transform: rotate(6deg);
+}
+
+.icon-tile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--border);
+  color: var(--accent-text);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  font-size: var(--fs-small);
+  font-weight: 500;
+  line-height: 1.5;
+  border-radius: var(--radius-chip);
+  background: var(--surface-2);
+  color: var(--muted);
+}
+
+.panel {
+  border-radius: var(--radius-panel);
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+/* ---------------------------------------------------------------------------
+   Form fields
+   --------------------------------------------------------------------------- */
+.field-label {
+  display: block;
+  margin-block-end: 6px;
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+.field {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius-card) / 2);
+  font: inherit;
+  transition:
+    border-color 200ms ease,
+    box-shadow 200ms ease;
+}
+.field:focus-visible {
+  outline: none;
+  border-color: var(--accent-text);
+  box-shadow:
+    0 0 0 2px var(--accent-text),
+    0 0 18px var(--glow);
+}
+.field[aria-invalid="true"] {
+  border-color: var(--error);
+}
+textarea.field {
+  min-height: 140px;
+  resize: vertical;
+}
+select.field {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23A9B6CC' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  padding-inline-end: 40px;
+}
+[dir="rtl"] select.field {
+  background-position: left 14px center;
+}
+
+/* ---------------------------------------------------------------------------
+   Nav underline: a small gold wave under the active link
+   --------------------------------------------------------------------------- */
+.nav-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--muted);
+  transition: color 200ms ease;
+}
+.nav-link:hover,
+.nav-link[aria-current="page"] {
+  color: var(--text);
+}
+.nav-link .nav-wave {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 4px;
+  height: 6px;
+  color: var(--gold);
+  opacity: 0;
+  transform: scaleX(0.4);
+  transition:
+    opacity 250ms ease,
+    transform 250ms var(--ease-out);
+}
+.nav-link[aria-current="page"] .nav-wave {
+  opacity: 1;
+  transform: scaleX(1);
+  view-transition-name: nav-underline;
+}
+
+/* ---------------------------------------------------------------------------
+   Motion (spec §8)
+   --------------------------------------------------------------------------- */
+.reveal {
+  opacity: 0;
+  transform: translateY(16px);
+  transition:
+    opacity 400ms var(--ease-out),
+    transform 400ms var(--ease-out);
+  transition-delay: var(--delay, 0ms);
+}
+.reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+.hero-word {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(0.4em);
+  animation: word-rise 600ms var(--ease-out) forwards;
+  animation-delay: calc(var(--i) * 60ms);
+}
+@keyframes word-rise {
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.hero-accent {
+  position: relative;
+  font-style: italic;
+  color: var(--accent-text);
+}
+.hero-accent .underline-draw {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: -0.08em;
+  height: 0.14em;
+  width: 100%;
+  overflow: visible;
+}
+.hero-accent .underline-draw path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: draw 700ms var(--ease-out) 700ms forwards;
+}
+[dir="rtl"] .hero-accent .underline-draw {
+  transform: scaleX(-1);
+}
+
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.wave-divider path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 900ms var(--ease-out);
+}
+.wave-divider.is-visible path {
+  stroke-dashoffset: 0;
+}
+
+.dot-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: dot-pulse 1200ms var(--ease-out) 400ms 1;
+}
+@keyframes dot-pulse {
+  40% {
+    transform: scale(1.9);
+    opacity: 0.7;
+  }
+}
+
+/* 404: two flat broken halves fade as the wave reconnects across the gap */
+.lost-line {
+  animation: lost-fade 600ms ease 900ms forwards;
+}
+.lost-wave {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: draw 1100ms var(--ease-out) 1000ms forwards;
+}
+@keyframes lost-fade {
+  to {
+    opacity: 0;
+  }
+}
+
+.logo-dark {
+  display: inline-flex;
+}
+.logo-light,
+[data-theme="light"] .logo-dark {
+  display: none;
+}
+[data-theme="light"] .logo-light {
+  display: inline-flex;
+}
+
+/* Theme toggle: sun/moon morph */
+.theme-icon {
+  transition:
+    transform 300ms var(--ease-out),
+    opacity 300ms ease;
+}
+[data-theme="dark"] .theme-icon-sun,
+[data-theme="light"] .theme-icon-moon {
+  opacity: 0;
+  transform: rotate(-90deg) scale(0.5);
+}
+
+/* Page transitions (View Transitions API) */
+::view-transition-old(page) {
+  animation: 250ms ease both vt-out;
+}
+::view-transition-new(page) {
+  animation: 250ms ease both vt-in;
+}
+::view-transition-group(nav-underline) {
+  animation-duration: 250ms;
+  animation-timing-function: var(--ease-out);
+}
+@keyframes vt-out {
+  to {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+}
+@keyframes vt-in {
+  from {
+    opacity: 0;
+    transform: translateX(8px);
+  }
+}
+
+} /* end @layer components */
+
+/* ---------------------------------------------------------------------------
+   Reduced motion: static wave, no staggers/slides/confetti, short fades only
+   --------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+  .reveal {
+    transform: none;
+    transition: opacity 150ms ease;
+    transition-delay: 0ms;
+  }
+  .hero-word {
+    transform: none;
+  }
+  .btn-ripple {
+    display: none;
+  }
+  ::view-transition-old(page),
+  ::view-transition-new(page) {
+    animation: 150ms ease both vt-fade;
+  }
+}
+@keyframes vt-fade {
+  from {
+    opacity: 0;
+  }
 }
